@@ -133,14 +133,30 @@ footer{margin-top:1.8rem;padding-top:1rem}
 .policy-card h4{font-family:var(--serif);font-size:1.2rem;font-weight:500;letter-spacing:0;text-transform:none}
 .policy-card p{font-size:.96rem;line-height:1.55}
 .ket{margin-top:1.6rem;font-family:var(--serif);font-style:italic;color:var(--ink-2);font-size:1.05rem}
+
+/* học phí riêng từng học viên — chỉ hiện khi mở từ link báo phí */
+#phi{margin-top:1.4rem}#phi[hidden]{display:none}
+#phi h2{font-size:1.5rem}#phi .lop{color:var(--ink-2);margin:.3rem 0 .9rem}
+.chon{display:flex;gap:.6rem}.chon button{flex:1;min-height:64px;padding:.6rem .4rem;border:1px solid var(--line-strong);border-radius:12px;background:var(--ivory);color:var(--ink);font:500 .88rem var(--sans);cursor:pointer}
+.chon b{display:block;font-size:1.05rem}.chon button[aria-pressed=true]{border:2px solid var(--vermilion);color:var(--vermilion)}
+#anh{display:block;width:100%;max-width:360px;margin:1rem auto .5rem;border:1px solid var(--line);border-radius:14px}
+#phi .meo{text-align:center;font-size:.85rem;color:var(--ink-2)}
+#phi h2.sau{margin-top:2.2rem}
 </style>
 
 <div class="wrap">
   <div class="masthead">
     <p class="brand">SunMoon Art &amp; Education</p>
     <p class="eyebrow" style="margin:1.4rem 0 0"><span class="sc">政策</span></p>
-    <h1 class="title" style="margin-top:.2rem">Chính sách học phí</h1>
+    <h1 class="title" id="tua" style="margin-top:.2rem">Chính sách học phí</h1>
     <p class="loi">Cảm ơn Quý phụ huynh và học viên đã đồng hành cùng SunMoon.</p>
+  </div>
+  <div id="phi" hidden>
+    <h2 id="pTen"></h2><p class="lop" id="pLop"></p>
+    <div class="chon" id="pChon"></div>
+    <img id="anh" alt="Mã QR chuyển khoản học phí">
+    <p class="meo">Nhấn giữ ảnh để lưu, rồi mở app ngân hàng quét mã.</p>
+    <h2 class="sau">Chính sách học phí</h2>
   </div>
   <div class="policy-grid" id="chinh-sach">
     <div class="policy-card" style="--c:#F2DA9C"><i>1</i><h4>Nộp phí</h4><p>Học phí được hoàn tất vào <b>buổi học đầu tiên</b> của mỗi kỳ ạ.</p></div>
@@ -154,3 +170,49 @@ footer{margin-top:1.8rem;padding-top:1rem}
   <a class="kia" href="hoc-phi.html">Xem học phí &amp; ưu đãi →</a>
   <footer>© SunMoon Art &amp; Education</footer>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// Link báo phí từ Lịch toàn năng: phần sau dấu # chứa tên, lớp, nội dung CK, số tiền (không gửi lên máy chủ)
+function vietQR(stk, bin, tien, noiDung) {
+  var f = function (id, v) { v = String(v); return id + ('0' + v.length).slice(-2) + v; };
+  var tk = f('00', 'A000000727') + f('01', f('00', bin) + f('01', stk)) + f('02', 'QRIBFTTA');
+  var s = f('00', '01') + f('01', tien ? '12' : '11') + f('38', tk) + f('53', '704') + (tien ? f('54', Math.round(tien)) : '') + f('58', 'VN') + (noiDung ? f('62', f('08', noiDung.slice(0, 25))) : '') + '6304';
+  var crc = 0xFFFF;
+  for (var i = 0; i < s.length; i++) { crc ^= s.charCodeAt(i) << 8; for (var b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF; }
+  return s + ('000' + crc.toString(16).toUpperCase()).slice(-4);
+}
+{
+  const $ = id => document.getElementById(id), vnd = n => n.toLocaleString('vi-VN') + 'đ';
+  const doc = () => {
+    try {
+      const b = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+      if (b.length < 12) return null;
+      const p = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))).split('|');
+      if (p[0] !== 'p1') return null;
+      const muc = p.slice(4).map(x => x.split(':').map(Number)).filter(x => x[0] > 0 && x[1] > 0);
+      return muc.length ? { ten: p[1], lop: p[2], nd: p[3].replace(/[^A-Z0-9]/g, '').slice(0, 25), muc } : null;
+    } catch (e) { return null; }
+  };
+  const nhan = n => n % 8 ? n + ' buổi' : n / 8 + ' tháng';
+  const ve = (d, m) => {
+    const q = qrcode(0, 'M'); q.addData(vietQR('272727888888', '970432', m[1], d.nd)); q.make();
+    const c = document.createElement('canvas'), g = c.getContext('2d'), n = q.getModuleCount(), o = Math.floor(520 / n), x0 = Math.round((720 - o * n) / 2);
+    c.width = 720; c.height = 1010; g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 1010); g.textAlign = 'center';
+    const chu = (t, y, co, mau, dam) => { do { g.font = (dam ? '600 ' : '400 ') + co + 'px "Be Vietnam Pro",Arial,sans-serif'; } while (g.measureText(t).width > 660 && --co > 14); g.fillStyle = mau; g.fillText(t, 360, y); };
+    chu('SUNMOON ART & EDUCATION', 56, 24, '#8A8078', 1); chu(d.ten, 116, 42, '#2A2521', 1); chu(d.lop + ' · ' + nhan(m[0]) + (m[0] % 8 ? '' : ' (' + m[0] + ' buổi)'), 160, 26, '#5E554D');
+    g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * o, 200 + y * o, o, o);
+    chu(vnd(m[1]), 795, 56, '#C4392A', 1); chu('VPBank · 272727888888', 856, 32, '#2A2521', 1); chu('PHAN THÙY LINH', 900, 26, '#5E554D'); chu('Nội dung: ' + d.nd, 956, 28, '#2A2521', 1);
+    $('anh').src = c.toDataURL('image/png');
+  };
+  const mo = async () => {
+    const d = doc(); $('phi').hidden = !d; $('tua').textContent = d ? 'Thông báo học phí' : 'Chính sách học phí';
+    if (!d) return;
+    $('pTen').textContent = d.ten; $('pLop').textContent = 'Lớp ' + d.lop; $('pChon').replaceChildren();
+    try { await Promise.race([Promise.all([document.fonts.load('600 30px "Be Vietnam Pro"'), document.fonts.load('400 30px "Be Vietnam Pro"')]), new Promise(k => setTimeout(k, 2500))]); } catch (e) {}
+    const chon = i => { [...$('pChon').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); try { ve(d, d.muc[i]); } catch (e) { $('anh').alt = 'Chưa tạo được mã QR. VPBank 272727888888 · PHAN THÙY LINH · ' + vnd(d.muc[i][1]) + ' · Nội dung: ' + d.nd; } };
+    d.muc.forEach((m, i) => { const b = document.createElement('button'), t = document.createElement('b'); b.type = 'button'; t.textContent = vnd(m[1]); b.append(nhan(m[0]), t); b.onclick = () => chon(i); $('pChon').append(b); });
+    chon(0);
+  };
+  addEventListener('hashchange', mo); mo();
+}
+</script>
