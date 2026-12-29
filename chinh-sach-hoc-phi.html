@@ -137,15 +137,17 @@ footer{margin-top:1.8rem;padding-top:1rem}
 /* học phí riêng từng học viên — chỉ hiện khi mở từ link báo phí */
 #phi{margin-top:1.4rem}#phi[hidden]{display:none}
 #phi h2{font-size:1.5rem}#phi .lop{color:var(--ink-2);margin:.3rem 0 .9rem}
-.chon{display:flex;gap:.6rem}.chon button{flex:1;min-height:64px;padding:.6rem .4rem;border:1px solid var(--line-strong);border-radius:12px;background:var(--ivory);color:var(--ink);font:500 .88rem var(--sans);cursor:pointer}
+.chon{margin-top:.7rem;display:flex;gap:.6rem}.chon button{flex:1;min-height:64px;padding:.6rem .4rem;border:1px solid var(--line-strong);border-radius:12px;background:var(--ivory);color:var(--ink);font:500 .88rem var(--sans);cursor:pointer}
 .chon b{display:block;font-size:1.05rem}.chon button[aria-pressed=true]{border:2px solid var(--vermilion);color:var(--vermilion)}
 #anh{display:block;width:100%;max-width:360px;margin:1rem auto .5rem;border:1px solid var(--line);border-radius:14px}
 #phi .meo{text-align:center;font-size:.85rem;color:var(--ink-2)}
-#cs summary{display:none}
-#cs.gon{margin-top:1.6rem;border:1px solid var(--line-strong);border-radius:12px;padding:0 1rem}
-#cs.gon summary{display:flex;justify-content:space-between;align-items:center;min-height:54px;cursor:pointer;font-weight:600;list-style:none}
-#cs.gon summary::-webkit-details-marker{display:none}#cs.gon summary::after{content:"+";font-size:1.5rem;font-weight:400;color:var(--vermilion)}#cs.gon[open] summary::after{content:"–"}
-#cs.gon .policy-grid{margin:.2rem 0 1rem}
+#cs:not(.gon) summary{display:none}
+.gon{margin-top:.8rem;border:1px solid var(--line-strong);border-radius:12px;padding:0 1rem}
+.gon summary{display:flex;justify-content:space-between;align-items:center;min-height:54px;cursor:pointer;font-weight:600;list-style:none}
+.gon summary::-webkit-details-marker{display:none}.gon summary::after{content:"+";font-size:1.5rem;font-weight:400;color:var(--vermilion)}.gon[open] summary::after{content:"–"}
+.gon p{font-size:.88rem;color:var(--ink-2);margin:.2rem 0 .5rem}.gon .nh{margin-bottom:1rem}
+body.phi .eyebrow,body.phi .loi,body.phi .ket,body.phi .kia{display:none}
+.gon .policy-grid{margin:.2rem 0 1rem}
 #phi h3{font-size:1.2rem;margin:1.6rem 0 .3rem}#phi h3+p{font-size:.88rem;color:var(--ink-2);margin-bottom:.7rem}
 .nh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 .nh a,.viec button{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;font:600 .86rem var(--sans);text-decoration:none;cursor:pointer;padding:.3rem}
@@ -168,10 +170,10 @@ footer{margin-top:1.8rem;padding-top:1rem}
     <img id="anh" alt="Mã QR chuyển khoản học phí">
     <div class="viec"><button type="button" id="luu">Lưu mã QR</button><button type="button" id="cSTK">Chép số TK</button><button type="button" id="cND">Chép nội dung</button></div>
     <p id="bao" role="status"></p>
-    <h3>Chuyển khoản nhanh</h3><p>Bấm ngân hàng của Quý phụ huynh, học viên: app mở ra, điền sẵn số tiền.</p>
-    <div class="nh nhanh" id="nh1"></div>
-    <h3>Ngân hàng khác</h3><p>Bấm Lưu mã QR trước, rồi mở app và chọn ảnh QR vừa lưu.</p>
-    <div class="nh" id="nh2"></div>
+    <details class="gon"><summary>Mở app ngân hàng</summary>
+      <p>Điền sẵn số tiền:</p><div class="nh nhanh" id="nh1"></div>
+      <p>Lưu mã QR trước, rồi mở app chọn ảnh:</p><div class="nh" id="nh2"></div>
+    </details>
   </div>
   <details id="cs" open><summary>Chính sách học phí</summary>
   <div class="policy-grid" id="chinh-sach">
@@ -201,8 +203,15 @@ function vietQR(stk, bin, tien, noiDung) {
 {
   const $ = id => document.getElementById(id), vnd = n => n.toLocaleString('vi-VN') + 'đ';
   const ngay = k => /^\d{6}$/.test(k || '') ? k.slice(0, 2) + '/' + k.slice(2, 4) + '/20' + k.slice(4) : '';
+  const n36 = k => /^[0-9a-z]+$/.test(k || '') ? parseInt(k, 36) : 0;
+  const ngayN = k => { const n = n36(k); if (!n) return ''; const d = new Date(Date.UTC(2026, 0, 1 + n)), h = x => String(x).padStart(2, '0'); return h(d.getUTCDate()) + '/' + h(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(); };
   const doc = () => {
     try {
+      const g = location.hash.slice(1).split('-');
+      if (g.length > 3 && /^[A-Za-z0-9_]+$/.test(g[0]) && /^[A-Z0-9]{1,6}$/.test(g[1])) {
+        const muc = g.slice(3).map(x => { const k = x.split('.'), c = ngayN(k[2]), d = ngayN(g[2]); return [n36(k[0]), n36(k[1]), d && c ? d : '', d && c ? c : '']; }).filter(x => x[0] > 0 && x[1] > 0);
+        if (muc.length) return { ten: g[0].replace(/_/g, ' '), lop: '', nd: ('HS' + g[1].padStart(6, '0') + g[0].replace(/_/g, '').toUpperCase()).slice(0, 25), muc };
+      }
       const b = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
       if (b.length < 12) return null;
       const p = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))).split('|');
@@ -233,16 +242,16 @@ function vietQR(stk, bin, tien, noiDung) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), n = q.getModuleCount(), o = Math.floor(520 / n), x0 = Math.round((720 - o * n) / 2);
     c.width = 720; c.height = 1050; g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 1050); g.textAlign = 'center';
     const chu = (t, y, co, mau, dam) => { do { g.font = (dam ? '600 ' : '400 ') + co + 'px "Be Vietnam Pro",Arial,sans-serif'; } while (g.measureText(t).width > 660 && --co > 14); g.fillStyle = mau; g.fillText(t, 360, y); };
-    chu('SUNMOON ART & EDUCATION', 56, 24, '#8A8078', 1); chu(d.ten, 116, 42, '#2A2521', 1); chu(d.lop + ' · ' + nhan(m[0]) + (m[0] % 8 ? '' : ' (' + m[0] + ' buổi)'), 160, 26, '#5E554D');
+    chu('SUNMOON ART & EDUCATION', 56, 24, '#8A8078', 1); chu(d.ten, 116, 42, '#2A2521', 1); chu((d.lop ? d.lop + ' · ' : '') + nhan(m[0]) + (m[0] % 8 ? '' : ' (' + m[0] + ' buổi)'), 160, 26, '#5E554D');
     if (m[2]) chu('Học từ ' + m[2] + ' đến ' + m[3], 200, 26, '#2A2521', 1);
     g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * o, 232 + y * o, o, o);
     chu(vnd(m[1]), 832, 56, '#C4392A', 1); chu('VPBank · 272727888888', 893, 32, '#2A2521', 1); chu('PHAN THÙY LINH', 937, 26, '#5E554D'); chu('Nội dung: ' + d.nd, 993, 28, '#2A2521', 1);
     $('anh').src = c.toDataURL('image/png'); tep = null; c.toBlob(b => { tep = b && new File([b], 'QR-hoc-phi-SunMoon.png', { type: 'image/png' }); }, 'image/png');
   };
   const mo = async () => {
-    const d = doc(); $('phi').hidden = !d; $('cs').open = !d; $('cs').classList.toggle('gon', !!d); $('tua').textContent = d ? 'Thông báo học phí' : 'Chính sách học phí';
+    const d = doc(); document.body.classList.toggle('phi', !!d); $('phi').hidden = !d; $('cs').open = !d; $('cs').classList.toggle('gon', !!d); $('tua').textContent = d ? 'Thông báo học phí' : 'Chính sách học phí';
     if (!d) return;
-    $('pTen').textContent = d.ten; $('pLop').textContent = 'Lớp ' + d.lop; $('pChon').replaceChildren();
+    $('pTen').textContent = d.ten; $('pLop').textContent = d.lop ? 'Lớp ' + d.lop : ''; $('pLop').hidden = !d.lop; $('pChon').replaceChildren();
     try { await Promise.race([Promise.all([document.fonts.load('600 30px "Be Vietnam Pro"'), document.fonts.load('400 30px "Be Vietnam Pro"')]), new Promise(k => setTimeout(k, 2500))]); } catch (e) {}
     const chon = i => { [...$('pChon').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); dang = d; veNH(d, d.muc[i]); bao(''); try { ve(d, d.muc[i]); } catch (e) { $('anh').alt = 'Chưa tạo được mã QR. VPBank 272727888888 · PHAN THÙY LINH · ' + vnd(d.muc[i][1]) + ' · Nội dung: ' + d.nd; } };
     d.muc.forEach((m, i) => { const b = document.createElement('button'), t = document.createElement('b'); b.type = 'button'; t.textContent = vnd(m[1]); b.append(nhan(m[0]), t); if (m[2]) { const n = document.createElement('small'); n.textContent = m[2].slice(0, 5) + ' – ' + m[3]; b.append(n); } b.onclick = () => chon(i); $('pChon').append(b); });
