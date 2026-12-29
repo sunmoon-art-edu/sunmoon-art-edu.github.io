@@ -152,7 +152,11 @@ body.phi .eyebrow,body.phi .loi,body.phi .ket,body.phi .kia{display:none}
 .nh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 .nh a,.viec button{min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;font:600 .86rem var(--sans);text-decoration:none;cursor:pointer;padding:.3rem}
 .nh a{background:var(--paper);color:var(--ink);border:1px solid var(--line)}.nh.nhanh a{background:var(--vermilion);border-color:var(--vermilion);color:var(--vermilion-ink)}
-.viec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;max-width:360px;margin:.6rem auto 0}.viec button{background:var(--ivory);color:var(--vermilion);border:1px solid var(--vermilion)}
+.viec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:1rem 0 0}
+#anh{cursor:pointer}.ck{display:block;width:100%;max-width:360px;min-height:54px;margin:.2rem auto 0;border:0;border-radius:12px;background:var(--vermilion);color:var(--vermilion-ink);font:600 1rem var(--sans);cursor:pointer}
+#nen{position:fixed;inset:0;background:rgba(42,37,33,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}#nen[hidden]{display:none}
+.bang-nh{background:var(--ivory);width:100%;max-width:480px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:1rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom))}
+.bang-nh p{font-size:.88rem;color:var(--ink-2);margin:.9rem 0 .5rem}.dau-nh{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem}.dau-nh button{width:44px;height:44px;border:0;background:none;font-size:1.1rem;color:var(--ink-2);cursor:pointer}.viec button{background:var(--ivory);color:var(--vermilion);border:1px solid var(--vermilion)}
 #bao{min-height:1.5em;text-align:center;font-size:.88rem;font-weight:600;color:var(--vermilion);margin-top:.5rem}
 .chon small{display:block;font-size:.76rem;color:var(--ink-2);margin-top:.15rem}
 </style>
@@ -167,13 +171,15 @@ body.phi .eyebrow,body.phi .loi,body.phi .ket,body.phi .kia{display:none}
   <div id="phi" hidden>
     <h2 id="pTen"></h2><p class="lop" id="pLop"></p>
     <div class="chon" id="pChon"></div>
-    <img id="anh" alt="Mã QR chuyển khoản học phí">
-    <div class="viec"><button type="button" id="luu">Lưu mã QR</button><button type="button" id="cSTK">Chép số TK</button><button type="button" id="cND">Chép nội dung</button></div>
-    <p id="bao" role="status"></p>
-    <details class="gon"><summary>Mở app ngân hàng</summary>
-      <p>Điền sẵn số tiền:</p><div class="nh nhanh" id="nh1"></div>
-      <p>Lưu mã QR trước, rồi mở app chọn ảnh:</p><div class="nh" id="nh2"></div>
-    </details>
+    <img id="anh" role="button" tabindex="0" alt="Mã QR chuyển khoản học phí, bấm để chọn ngân hàng">
+    <button type="button" class="ck" id="ck">Bấm để chuyển khoản</button>
+    <div id="nen" hidden><div class="bang-nh" role="dialog" aria-modal="true" aria-labelledby="tNH">
+      <div class="dau-nh"><b id="tNH">Chọn ngân hàng</b><button type="button" id="dong" aria-label="Đóng">✕</button></div>
+      <p>Mở app, điền sẵn số tiền:</p><div class="nh nhanh" id="nh1"></div>
+      <p>Mở app, số tài khoản đã chép sẵn để dán:</p><div class="nh" id="nh2"></div>
+      <div class="viec"><button type="button" id="luu">Lưu mã QR</button><button type="button" id="cND">Chép nội dung</button></div>
+      <p id="bao" role="status"></p>
+    </div></div>
   </div>
   <details id="cs" open><summary>Chính sách học phí</summary>
   <div class="policy-grid" id="chinh-sach">
@@ -227,8 +233,13 @@ function vietQR(stk, bin, tien, noiDung) {
   const link = (app, d, m) => 'https://dl.vietqr.io/pay?app=' + app + '&am=' + m[1] + '&tn=' + (d.nd.match(/^HS[A-Z0-9]{6}/) || ['HOCPHI'])[0] + '&ba=272727888888@vpb&bn=PHAN+THUY+LINH&url=https://hoctiengtrungvn.com/chinh-sach-hoc-phi.html';
   const NHANH = [['mb', 'MB Bank'], ['icb', 'VietinBank'], ['bidv', 'BIDV'], ['acb', 'ACB'], ['ocb', 'OCB']];
   const KHAC = [['vcb', 'Vietcombank'], ['tcb', 'Techcombank'], ['vpb', 'VPBank'], ['vba', 'Agribank'], ['tpb', 'TPBank'], ['vib-2', 'VIB'], ['shb', 'SHB'], ['hdb', 'HDBank'], ['lpb', 'LPBank'], ['cake', 'Cake'], ['timo', 'Timo'], ['shbvn', 'Shinhan']];
-  const veNH = (d, m) => { for (const [o, ds] of [['nh1', NHANH], ['nh2', KHAC]]) $(o).replaceChildren(...ds.map(([k, t]) => { const a = document.createElement('a'); a.href = o === 'nh1' ? link(k, d, m) : 'https://dl.vietqr.io/pay?app=' + k; a.rel = 'noreferrer'; a.textContent = t; return a; })); };
-  $('cSTK').onclick = () => chep('272727888888', 'Đã chép số tài khoản');
+  const veNH = (d, m) => { for (const [o, ds] of [['nh1', NHANH], ['nh2', KHAC]]) $(o).replaceChildren(...ds.map(([k, t]) => { const a = document.createElement('a'); a.href = o === 'nh1' ? link(k, d, m) : 'https://dl.vietqr.io/pay?app=' + k; a.rel = 'noreferrer'; a.textContent = t; if (o === 'nh2') a.onclick = async e => { e.preventDefault(); await Promise.race([chep('272727888888', 'Đã chép số tài khoản, dán vào app ' + t), new Promise(k => setTimeout(k, 800))]); location.href = a.href; }; return a; })); };
+  const mo1 = m => { $('nen').hidden = !m; document.body.style.overflow = m ? 'hidden' : ''; if (m) bao(''); };
+  $('anh').onclick = $('ck').onclick = () => mo1(true);
+  $('anh').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mo1(true); } };
+  $('dong').onclick = () => mo1(false);
+  $('nen').onclick = e => { if (e.target === $('nen')) mo1(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape') mo1(false); });
   $('cND').onclick = () => dang && chep(dang.nd, 'Đã chép nội dung');
   $('luu').onclick = async () => {
     if (tep && /iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [tep] })) {
