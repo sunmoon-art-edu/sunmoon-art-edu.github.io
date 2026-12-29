@@ -175,7 +175,7 @@ body.phi .eyebrow,body.phi .loi,body.phi .ket,body.phi .kia{display:none}
     <button type="button" class="ck" id="ck">Bấm để chuyển khoản</button>
     <div id="nen" hidden><div class="bang-nh" role="dialog" aria-modal="true" aria-labelledby="tNH">
       <div class="dau-nh"><b id="tNH">Chọn ngân hàng</b><button type="button" id="dong" aria-label="Đóng">✕</button></div>
-      <p id="p1NH">Mở app, điền sẵn số tiền:</p><div class="nh nhanh" id="nh1"></div>
+      <p id="p1NH">Chọn ngân hàng. Mở app, điền sẵn số tiền:</p><div class="nh nhanh" id="nh1"></div>
       <p id="p2NH">Mở app, số tài khoản đã chép sẵn để dán:</p><div class="nh" id="nh2"></div>
       <div class="viec"><button type="button" id="luu">Lưu mã QR</button><button type="button" id="cND">Chép nội dung</button></div>
       <p id="bao" role="status"></p>
@@ -212,10 +212,16 @@ function vietQR(stk, bin, tien, noiDung) {
   const n36 = k => /^[0-9a-z]+$/.test(k || '') ? parseInt(k, 36) : 0;
   const ngayN = k => { const n = n36(k); if (!n) return ''; const d = new Date(Date.UTC(2026, 0, 1 + n)), h = x => String(x).padStart(2, '0'); return h(d.getUTCDate()) + '/' + h(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(); };
   // 29/12: mã QR chung cho mọi học viên = #qr (số tiền, thời gian học nằm trong tin nhắn)
+  // link ngắn từng học viên: #42-Nguyen_Quan (giá chung) hoặc #7-Chi_Trinh-8.<tiền hệ 36> (giá riêng, LTN tự thêm)
+  const GIA = [[8, 2400000, '', ''], [24, 6480000, '', '']];
   const doc = () => {
-    if (location.hash === '#qr') return { chung: 1, ten: 'Mã QR học phí', lop: '', nd: '', muc: [[0, 0, '', '']] };
+    if (location.hash === '#qr') return { chung: 1, ten: 'Học phí SunMoon', lop: '', nd: '', muc: GIA };
     try {
       const g = location.hash.slice(1).split('-');
+      if (g.length > 1 && /^[A-Z0-9]{1,6}$/.test(g[0]) && /^[A-Za-z0-9_]+$/.test(g[1])) {
+        const rieng = g.slice(2).map(x => { const k = x.split('.'); return [n36(k[0]), n36(k[1]), '', '']; });
+        if (rieng.every(x => x[0] > 0 && x[1] > 0)) return { ten: g[1].replace(/_/g, ' '), lop: '', nd: ('HS' + g[0].padStart(6, '0') + g[1].replace(/_/g, '').toUpperCase()).slice(0, 25), muc: rieng.length ? rieng : GIA };
+      }
       if (g.length > 3 && /^[A-Za-z0-9_]+$/.test(g[0]) && /^[A-Z0-9]{1,6}$/.test(g[1])) {
         const muc = g.slice(3).map(x => { const k = x.split('.'), c = ngayN(k[2]), d = ngayN(g[2]); return [n36(k[0]), n36(k[1]), d && c ? d : '', d && c ? c : '']; }).filter(x => x[0] > 0 && x[1] > 0);
         if (muc.length) return { ten: g[0].replace(/_/g, ' '), lop: '', nd: ('HS' + g[1].padStart(6, '0') + g[0].replace(/_/g, '').toUpperCase()).slice(0, 25), muc };
@@ -235,7 +241,7 @@ function vietQR(stk, bin, tien, noiDung) {
   const link = (app, d, m) => 'https://dl.vietqr.io/pay?app=' + app + '&am=' + m[1] + '&tn=' + (d.nd.match(/^HS[A-Z0-9]{6}/) || ['HOCPHI'])[0] + '&ba=272727888888@vpb&bn=PHAN+THUY+LINH&url=https://hoctiengtrungvn.com/chinh-sach-hoc-phi.html';
   const NHANH = [['mb', 'MB Bank'], ['icb', 'VietinBank'], ['bidv', 'BIDV'], ['acb', 'ACB'], ['ocb', 'OCB']];
   const KHAC = [['vcb', 'Vietcombank'], ['tcb', 'Techcombank'], ['vpb', 'VPBank'], ['vba', 'Agribank'], ['tpb', 'TPBank'], ['vib-2', 'VIB'], ['shb', 'SHB'], ['hdb', 'HDBank'], ['lpb', 'LPBank'], ['cake', 'Cake'], ['timo', 'Timo'], ['shbvn', 'Shinhan']];
-  const veNH = (d, m) => { for (const [o, ds] of [['nh1', NHANH], ['nh2', KHAC]]) $(o).replaceChildren(...(!d.chung ? ds : o === 'nh1' ? NHANH.concat(KHAC) : []).map(([k, t]) => { const a = document.createElement('a'); a.href = o === 'nh1' && !d.chung ? link(k, d, m) : 'https://dl.vietqr.io/pay?app=' + k; a.rel = 'noreferrer'; a.textContent = t; if (o === 'nh2' || d.chung) a.onclick = async e => { e.preventDefault(); await Promise.race([chep('272727888888', 'Đã chép số tài khoản, dán vào app ' + t), new Promise(k => setTimeout(k, 800))]); location.href = a.href; }; return a; })); };
+  const veNH = (d, m) => { for (const [o, ds] of [['nh1', NHANH], ['nh2', KHAC]]) $(o).replaceChildren(...ds.map(([k, t]) => { const a = document.createElement('a'); a.href = o === 'nh1' ? link(k, d, m) : 'https://dl.vietqr.io/pay?app=' + k; a.rel = 'noreferrer'; a.textContent = t; if (o === 'nh2') a.onclick = async e => { e.preventDefault(); await Promise.race([chep('272727888888', 'Đã chép số tài khoản, dán vào app ' + t), new Promise(k => setTimeout(k, 800))]); location.href = a.href; }; return a; })); };
   const mo1 = m => { $('nen').hidden = !m; document.body.style.overflow = m ? 'hidden' : ''; if (m) bao(''); };
   $('anh').onclick = $('ck').onclick = () => mo1(true);
   $('anh').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mo1(true); } };
@@ -255,20 +261,19 @@ function vietQR(stk, bin, tien, noiDung) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), n = q.getModuleCount(), o = Math.floor(520 / n), x0 = Math.round((720 - o * n) / 2);
     c.width = 720; c.height = 1050; g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 1050); g.textAlign = 'center';
     const chu = (t, y, co, mau, dam) => { do { g.font = (dam ? '600 ' : '400 ') + co + 'px "Be Vietnam Pro",Arial,sans-serif'; } while (g.measureText(t).width > 660 && --co > 14); g.fillStyle = mau; g.fillText(t, 360, y); };
-    chu('SUNMOON ART & EDUCATION', 56, 24, '#8A8078', 1); chu(d.ten, 116, 42, '#2A2521', 1); if (!d.chung) chu((d.lop ? d.lop + ' · ' : '') + nhan(m[0]) + (m[0] % 8 ? '' : ' (' + m[0] + ' buổi)'), 160, 26, '#5E554D');
+    chu('SUNMOON ART & EDUCATION', 56, 24, '#8A8078', 1); chu(d.ten, 116, 42, '#2A2521', 1); chu((d.lop ? d.lop + ' · ' : '') + nhan(m[0]) + (m[0] % 8 ? '' : ' (' + m[0] + ' buổi)'), 160, 26, '#5E554D');
     if (m[2]) chu('Học từ ' + m[2] + ' đến ' + m[3], 200, 26, '#2A2521', 1);
     g.fillStyle = '#000'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + x * o, 232 + y * o, o, o);
-    if (d.chung) { chu('VPBank', 820, 34, '#5E554D', 1); chu('272727888888', 880, 52, '#C4392A', 1); chu('PHAN THÙY LINH', 932, 30, '#2A2521', 1); chu('Số tiền và nội dung: xem trong tin nhắn', 988, 26, '#5E554D'); }
-    else { chu(vnd(m[1]), 832, 56, '#C4392A', 1); chu('VPBank · 272727888888', 893, 32, '#2A2521', 1); chu('PHAN THÙY LINH', 937, 26, '#5E554D'); chu('Nội dung: ' + d.nd, 993, 28, '#2A2521', 1); }
+    { chu(vnd(m[1]), 832, 56, '#C4392A', 1); chu('VPBank · 272727888888', 893, 32, '#2A2521', 1); chu('PHAN THÙY LINH', 937, 26, '#5E554D'); chu(d.nd ? 'Nội dung: ' + d.nd : 'Nội dung: tên học viên, lớp', 993, 28, '#2A2521', 1); }
     $('anh').src = c.toDataURL('image/png'); tep = null; c.toBlob(b => { tep = b && new File([b], 'QR-hoc-phi-SunMoon.png', { type: 'image/png' }); }, 'image/png');
   };
   const mo = async () => {
     const d = doc(); document.body.classList.toggle('phi', !!d); $('phi').hidden = !d; $('cs').open = !d; $('cs').classList.toggle('gon', !!d); $('tua').textContent = d ? (d.chung ? 'Học phí SunMoon' : 'Thông báo học phí') : 'Chính sách học phí';
     if (!d) return;
-    $('pTen').textContent = d.ten; $('pTen').hidden = $('pChon').hidden = $('cND').hidden = $('p2NH').hidden = !!d.chung; $('p1NH').textContent = d.chung ? 'Mở app, số tài khoản đã chép sẵn để dán:' : 'Mở app, điền sẵn số tiền:'; $('pLop').textContent = d.lop ? 'Lớp ' + d.lop : ''; $('pLop').hidden = !d.lop; $('pChon').replaceChildren();
+    $('pTen').textContent = d.ten; $('pTen').hidden = $('cND').hidden = !!d.chung; $('pLop').textContent = d.lop ? 'Lớp ' + d.lop : ''; $('pLop').hidden = !d.lop; $('pChon').replaceChildren();
     try { await Promise.race([Promise.all([document.fonts.load('600 30px "Be Vietnam Pro"'), document.fonts.load('400 30px "Be Vietnam Pro"')]), new Promise(k => setTimeout(k, 2500))]); } catch (e) {}
-    const chon = i => { [...$('pChon').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); dang = d; veNH(d, d.muc[i]); bao(''); try { ve(d, d.muc[i]); } catch (e) { $('anh').alt = 'Chưa tạo được mã QR. VPBank 272727888888 · PHAN THÙY LINH · ' + vnd(d.muc[i][1]) + ' · Nội dung: ' + d.nd; } };
-    if (!d.chung) d.muc.forEach((m, i) => { const b = document.createElement('button'), t = document.createElement('b'); b.type = 'button'; t.textContent = vnd(m[1]); b.append(nhan(m[0]), t); if (m[2]) { const n = document.createElement('small'); n.textContent = m[2].slice(0, 5) + ' – ' + m[3]; b.append(n); } b.onclick = () => chon(i); $('pChon').append(b); });
+    const chon = i => { [...$('pChon').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); dang = d; $('tNH').textContent = nhan(d.muc[i][0]) + ' · ' + vnd(d.muc[i][1]); veNH(d, d.muc[i]); bao(''); try { ve(d, d.muc[i]); } catch (e) { $('anh').alt = 'Chưa tạo được mã QR. VPBank 272727888888 · PHAN THÙY LINH · ' + vnd(d.muc[i][1]) + ' · Nội dung: ' + d.nd; } };
+    d.muc.forEach((m, i) => { const b = document.createElement('button'), t = document.createElement('b'); b.type = 'button'; t.textContent = vnd(m[1]); b.append(nhan(m[0]), t); if (m[2]) { const n = document.createElement('small'); n.textContent = m[2].slice(0, 5) + ' – ' + m[3]; b.append(n); } else { const n = document.createElement('small'); n.textContent = 'Bấm để chuyển khoản'; b.append(n); } b.onclick = () => { chon(i); mo1(true); }; $('pChon').append(b); });
     chon(0);
   };
   addEventListener('hashchange', mo); mo();
